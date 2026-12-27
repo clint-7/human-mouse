@@ -20,11 +20,20 @@ function Invoke-Checked {
 }
 
 if (-not (Test-Path $VenvPython)) {
+    # Use Python 3.12, the version used for the downloadable builds. The py
+    # launcher picks the newest Python by default, which may be too new for
+    # PyInstaller. In GitHub Actions, setup-python puts Python 3.12 on PATH
+    # as "python".
+    $PythonExe = "python"
+    $PythonArgs = @()
     if (Get-Command py -ErrorAction SilentlyContinue) {
-        Invoke-Checked "py" @("-3", "-m", "venv", $Venv)
-    } else {
-        Invoke-Checked "python" @("-m", "venv", $Venv)
+        & py -3.12 -c "import sys" 2>$null
+        if ($LASTEXITCODE -eq 0) {
+            $PythonExe = "py"
+            $PythonArgs = @("-3.12")
+        }
     }
+    Invoke-Checked $PythonExe ($PythonArgs + @("-m", "venv", $Venv))
     Invoke-Checked $VenvPython @("-m", "pip", "install", "--upgrade", "pip")
     Invoke-Checked $VenvPython @("-m", "pip", "install", "-r", "requirements-build.txt")
 }

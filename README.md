@@ -8,24 +8,30 @@ The app runs without Python or a setup script. Builds are self-contained program
 
 | System | File | What you get |
 | --- | --- | --- |
-| Windows 10/11, 64-bit | `HumanMouse-1.0.0-windows-x64.exe` | One program file |
-| macOS 14+, Apple Silicon | `HumanMouse-1.0.0-macos-arm64.dmg` | Disk image with `Human Mouse.app` |
-| macOS 14+, Intel | `HumanMouse-1.0.0-macos-x64.dmg` | Disk image with `Human Mouse.app` |
-| Linux, 64-bit, X11 | `HumanMouse-1.0.0-linux-x64.tar.gz` | Compressed program file |
+| Windows 10/11, 64-bit | `HumanMouse-1.0.1-windows-x64.exe` | One program file |
+| macOS 14+, Apple Silicon | `HumanMouse-1.0.1-macos-arm64.dmg` | Disk image with `Human Mouse.app` |
+| macOS 14+, Intel | `HumanMouse-1.0.1-macos-x64.dmg` | Disk image with `Human Mouse.app` |
+| Linux, 64-bit, X11 | `HumanMouse-1.0.1-linux-x64.tar.gz` | Compressed program file |
 
 Get these files from one of these places:
 
-- The GitHub **Releases** page. Push a tag such as `v1.0.0` and the included workflow attaches all four files to the release. See **Build all apps with GitHub Actions**.
+- The GitHub **Releases** page. Push a tag such as `v1.0.1` and the included workflow attaches all four files to the release. See **Build all apps with GitHub Actions**.
 - The **Actions** tab. Run the **Build downloadable apps** workflow, then download the artifact for your system. Artifacts stay for 14 days.
 - A local build. See **Build the apps**; build output goes to `dist/`.
 
 ### Windows
 
-1. Download `HumanMouse-1.0.0-windows-x64.exe` and double-click it.
+1. Download `HumanMouse-1.0.1-windows-x64.exe` and double-click it.
 2. If Windows shows **Windows protected your PC**, click **More info** → **Run anyway**. The file is not signed with a paid code-signing certificate.
 3. The Human Mouse window opens. Press **F8** to start.
 
 There is no installer and no Python needed.
+
+If Windows shows `Could not load PyInstaller's embedded PKG archive from the executable`, the file is damaged or blocked:
+
+1. Delete the file and download it again. Compare the SHA-256 value with `Get-FileHash .\HumanMouse-1.0.1-windows-x64.exe` in PowerShell; they must match.
+2. Copy the file to a local folder such as Desktop. Open its **Properties**, tick **Unblock**, and run it from there. Do not run it from inside a ZIP file or from a network drive.
+3. If your antivirus blocks or deletes the file, allow it in the antivirus settings. The file is unsigned, so an antivirus may not trust it.
 
 ### macOS
 
@@ -38,16 +44,16 @@ Without Accessibility access, macOS blocks cursor control and global keys. The a
 
 ### Linux
 
-1. Download `HumanMouse-1.0.0-linux-x64.tar.gz` and extract it:
+1. Download `HumanMouse-1.0.1-linux-x64.tar.gz` and extract it:
 
    ```bash
-   tar -xzf HumanMouse-1.0.0-linux-x64.tar.gz
+   tar -xzf HumanMouse-1.0.1-linux-x64.tar.gz
    ```
 
 2. Open the `HumanMouse` file. In a file manager, choose **Run** if it asks. In a terminal:
 
    ```bash
-   cd HumanMouse-1.0.0-linux-x64
+   cd HumanMouse-1.0.1-linux-x64
    ./HumanMouse
    ```
 
@@ -88,7 +94,7 @@ From the project folder in PowerShell:
 powershell -NoProfile -ExecutionPolicy Bypass -File packaging\build_windows.ps1
 ```
 
-The script creates `.venv-build`, installs the build packages, and runs PyInstaller. Output: `dist\HumanMouse-1.0.0-windows-x64.exe`.
+The script creates `.venv-build`, installs the build packages, and runs PyInstaller. Output: `dist\HumanMouse-1.0.1-windows-x64.exe`.
 
 Manual steps:
 
@@ -109,7 +115,7 @@ From the project folder in Terminal:
 bash packaging/build_macos.sh
 ```
 
-The script creates `.venv-build`, builds `dist/Human Mouse.app`, signs it ad-hoc, and makes a DMG with an Applications shortcut. Output: `dist/HumanMouse-1.0.0-macos-arm64.dmg` on Apple Silicon, or `dist/HumanMouse-1.0.0-macos-x64.dmg` on Intel. The DMG matches the Mac that builds it. Xcode Command Line Tools are needed for `codesign` and `hdiutil` (`xcode-select --install`).
+The script creates `.venv-build`, builds `dist/Human Mouse.app`, signs it ad-hoc, and makes a DMG with an Applications shortcut. Output: `dist/HumanMouse-1.0.1-macos-arm64.dmg` on Apple Silicon, or `dist/HumanMouse-1.0.1-macos-x64.dmg` on Intel. The DMG matches the Mac that builds it. Xcode Command Line Tools are needed for `codesign` and `hdiutil` (`xcode-select --install`).
 
 Manual steps:
 
@@ -120,7 +126,7 @@ python3 -m venv .venv-build
 .venv-build/bin/python -m PyInstaller --noconfirm --clean packaging/human_mouse.spec
 codesign --force --deep --sign - "dist/Human Mouse.app"
 ARCH="$(uname -m)"; if [ "$ARCH" = "x86_64" ]; then ARCH=x64; fi
-hdiutil create -volname "Human Mouse" -srcfolder "dist/Human Mouse.app" -ov -format UDZO "dist/HumanMouse-1.0.0-macos-${ARCH}.dmg"
+hdiutil create -volname "Human Mouse" -srcfolder "dist/Human Mouse.app" -ov -format UDZO "dist/HumanMouse-1.0.1-macos-${ARCH}.dmg"
 ```
 
 The app needs macOS 14 or newer. The ad-hoc signature avoids an "app is damaged" error, but does not remove the first-open warning. To share the app without the **Open Anyway** step, sign it with an Apple Developer ID and notarize it. The included workflow does not do this.
@@ -133,7 +139,7 @@ From the project folder in Terminal:
 bash packaging/build_linux.sh
 ```
 
-The script creates `.venv-build`, builds `dist/HumanMouse`, and packs it into `dist/HumanMouse-1.0.0-linux-x64.tar.gz` (or `-linux-arm64` on ARM). The tar file keeps the execute permission. On Ubuntu or Debian, install `python3-venv` first if needed (`sudo apt install python3-venv`).
+The script creates `.venv-build`, builds `dist/HumanMouse`, and packs it into `dist/HumanMouse-1.0.1-linux-x64.tar.gz` (or `-linux-arm64` on ARM). The tar file keeps the execute permission. On Ubuntu or Debian, install `python3-venv` first if needed (`sudo apt install python3-venv`).
 
 Manual steps:
 
@@ -166,11 +172,11 @@ To build without those computers:
 To publish a release for other people:
 
 ```bash
-git tag v1.0.0
-git push origin v1.0.0
+git tag v1.0.1
+git push origin v1.0.1
 ```
 
-The workflow builds all four files, creates the `v1.0.0` GitHub Release if needed, and attaches the files to it. No signing secrets are required. The Windows program is unsigned and the macOS apps are ad-hoc signed, so the first-open notes above apply.
+The workflow builds all four files, creates the `v1.0.1` GitHub Release if needed, and attaches the files to it. No signing secrets are required. The Windows program is unsigned and the macOS apps are ad-hoc signed, so the first-open notes above apply.
 
 ## Run from source
 
@@ -226,4 +232,4 @@ This keeps the cursor active. It does not fix recording apps that stop for other
 
 The app was tested on Linux with Python 3.12 and PySide6 6.12.1: motion checks, window flow with a fake cursor and hotkey, and real X11 cursor and F8 checks on a virtual display. The packaged Linux program from `packaging/build_linux.sh` was also run on a virtual 1280×720 X11 display: the window opened, F8 started the cursor, the cursor crossed to the right side inside the screen bounds, F8 stopped it, and it stayed still until the next F8 press.
 
-The Windows and macOS builds use the pynput input path and could not be run in the Linux test environment. The GitHub Actions workflow and those two builds were not run here.
+The Windows and macOS builds use the pynput input path and could not be run in the Linux test environment. The GitHub Actions workflow built all four files, but the Windows and macOS programs were not run here. The Windows build uses Python 3.12 and PyInstaller 6.22.3.
