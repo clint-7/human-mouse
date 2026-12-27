@@ -1,0 +1,85 @@
+name: Build downloadable apps
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-x64
+            os: windows-latest
+            artifact: dist/HumanMouse-*-windows-x64.exe
+          - name: linux-x64
+            os: ubuntu-22.04
+            artifact: dist/HumanMouse-*-linux-x64.tar.gz
+          - name: macos-arm64
+            os: macos-latest
+            artifact: dist/HumanMouse-*-macos-arm64.dmg
+          - name: macos-x64
+            os: macos-26-intel
+            artifact: dist/HumanMouse-*-macos-x64.dmg
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install Linux X11 libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-xkb1 libxcb-util1 libxcb-sync1 libxcb-glx0 libxcb-xfixes0 libxcb-render0 libxcb-shm0 libxcb-present0 libxcb-dri3-0 libxcb-dri2-0 libx11-xcb1 libegl1 libgl1
+
+      - name: Build Windows app
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File packaging\build_windows.ps1
+
+      - name: Build macOS app
+        if: runner.os == 'macOS'
+        run: bash packaging/build_macos.sh
+
+      - name: Build Linux app
+        if: runner.os == 'Linux'
+        run: bash packaging/build_linux.sh
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: HumanMouse-${{ matrix.name }}
+          path: ${{ matrix.artifact }}
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Publish GitHub release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Attach apps to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Human Mouse $TAG" --generate-notes
+          gh release upload "$TAG" release-assets/* --clobber
